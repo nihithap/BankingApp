@@ -1,0 +1,442 @@
+<div class="min-h-screen flex flex-col bg-slate-950 text-slate-100">
+  <!-- Top Navigation Bar -->
+  <header class="navbar flex items-center justify-between px-8 py-4 bg-slate-900 border-b border-slate-800 sticky top-0 z-50">
+    <div class="flex items-center space-x-3">
+      <div class="logo-icon bg-blue-600 p-2 rounded-xl text-white font-bold text-xl flex items-center justify-center">
+        🏦
+      </div>
+      <div>
+        <h1 class="text-xl font-bold tracking-tight bg-gradient-to-r from-blue-400 to-indigo-300 bg-clip-text text-transparent">
+          SMART BANK
+        </h1>
+        <p class="text-xs text-slate-400">Microservices & AI-Powered Banking</p>
+      </div>
+    </div>
+
+    <!-- Center Navigation Tabs -->
+    <nav class="flex space-x-1 bg-slate-800/80 p-1.5 rounded-xl border border-slate-700/60">
+      <button 
+        (click)="currentTab = 'overview'" 
+        [class.active-tab]="currentTab === 'overview'" 
+        class="nav-btn px-4 py-2 rounded-lg text-sm font-medium transition-all">
+        📊 Overview
+      </button>
+      <button 
+        (click)="currentTab = 'transfer'" 
+        [class.active-tab]="currentTab === 'transfer'" 
+        class="nav-btn px-4 py-2 rounded-lg text-sm font-medium transition-all">
+        💸 Transfer & Pay
+      </button>
+      <button 
+        (click)="currentTab = 'transactions'" 
+        [class.active-tab]="currentTab === 'transactions'" 
+        class="nav-btn px-4 py-2 rounded-lg text-sm font-medium transition-all">
+        📜 Transactions
+      </button>
+      <button 
+        (click)="currentTab = 'ai'" 
+        [class.active-tab]="currentTab === 'ai'" 
+        class="nav-btn px-4 py-2 rounded-lg text-sm font-medium transition-all ai-tab">
+        ✨ AI Financial Advisor
+      </button>
+      <button 
+        (click)="currentTab = 'notifications'" 
+        [class.active-tab]="currentTab === 'notifications'" 
+        class="nav-btn px-4 py-2 rounded-lg text-sm font-medium transition-all">
+        🔔 Alerts ({{ notifications.length }})
+      </button>
+    </nav>
+
+    <!-- User / Profile Widget -->
+    <div class="flex items-center space-x-4">
+      <div class="text-right">
+        <p class="text-xs text-slate-400">Customer #{{ customerId }}</p>
+        <p class="text-sm font-semibold text-emerald-400">${{ getTotalBalance() | number:'1.2-2' }}</p>
+      </div>
+      <div class="avatar bg-gradient-to-tr from-blue-600 to-indigo-500 w-10 h-10 rounded-full flex items-center justify-center font-bold">
+        JD
+      </div>
+    </div>
+  </header>
+
+  <!-- Banner Alerts -->
+  <div class="px-8 mt-4">
+    <div *ngIf="statusMessage" class="alert bg-emerald-950/80 border border-emerald-500/50 text-emerald-300 p-4 rounded-xl flex items-center justify-between mb-4">
+      <span>✅ {{ statusMessage }}</span>
+      <button (click)="clearAlerts()" class="text-emerald-400 font-bold ml-4">✕</button>
+    </div>
+    <div *ngIf="errorMessage" class="alert bg-rose-950/80 border border-rose-500/50 text-rose-300 p-4 rounded-xl flex items-center justify-between mb-4">
+      <span>⚠️ {{ errorMessage }}</span>
+      <button (click)="clearAlerts()" class="text-rose-400 font-bold ml-4">✕</button>
+    </div>
+  </div>
+
+  <!-- Main Content Body -->
+  <main class="flex-1 px-8 py-6">
+
+    <!-- TAB 1: OVERVIEW & ACCOUNTS -->
+    <section *ngIf="currentTab === 'overview'" class="space-y-6">
+      <!-- Top Metrics Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <div class="metric-card bg-slate-900 border border-slate-800 p-6 rounded-2xl">
+          <p class="text-xs text-slate-400 uppercase tracking-wider font-semibold">Total Available Balance</p>
+          <h2 class="text-3xl font-extrabold text-white mt-2">${{ getTotalBalance() | number:'1.2-2' }}</h2>
+          <p class="text-xs text-emerald-400 mt-2">Active across {{ accounts.length }} account(s)</p>
+        </div>
+
+        <div class="metric-card bg-slate-900 border border-slate-800 p-6 rounded-2xl">
+          <p class="text-xs text-slate-400 uppercase tracking-wider font-semibold">Total Transactions</p>
+          <h2 class="text-3xl font-extrabold text-blue-400 mt-2">{{ transactions.length }}</h2>
+          <p class="text-xs text-slate-400 mt-2">Instant SAGA & Kafka settlement</p>
+        </div>
+
+        <div class="metric-card bg-slate-900 border border-slate-800 p-6 rounded-2xl">
+          <p class="text-xs text-slate-400 uppercase tracking-wider font-semibold">AI Financial Health</p>
+          <h2 class="text-2xl font-bold text-indigo-400 mt-2">{{ spendingInsight?.financialHealthScore || 'GOOD (80/100)' }}</h2>
+          <p class="text-xs text-slate-400 mt-2">Smart Budgeting Active</p>
+        </div>
+
+        <div class="metric-card bg-slate-900 border border-slate-800 p-6 rounded-2xl">
+          <p class="text-xs text-slate-400 uppercase tracking-wider font-semibold">Security & Audit Status</p>
+          <h2 class="text-3xl font-extrabold text-emerald-400 mt-2">100%</h2>
+          <p class="text-xs text-slate-400 mt-2">Immutable MongoDB Audit Trail</p>
+        </div>
+      </div>
+
+      <!-- Accounts List & Create Account Section -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Accounts Cards -->
+        <div class="lg:col-span-2 bg-slate-900 border border-slate-800 p-6 rounded-2xl">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-bold text-white">Your Bank Accounts</h3>
+            <button (click)="refreshAllData()" class="text-xs text-blue-400 hover:text-blue-300">🔄 Refresh</button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div *ngFor="let acc of accounts" 
+                 (click)="selectedAccount = acc"
+                 [class.border-blue-500]="selectedAccount?.accountNumber === acc.accountNumber"
+                 class="account-card bg-slate-800/80 border border-slate-700 p-5 rounded-xl cursor-pointer hover:border-slate-500 transition-all">
+              <div class="flex justify-between items-start">
+                <div>
+                  <span class="text-xs font-semibold text-slate-400 uppercase">{{ acc.accountType }}</span>
+                  <p class="text-lg font-mono font-bold text-white mt-1">{{ acc.accountNumber }}</p>
+                </div>
+                <span class="badge badge-active">{{ acc.status }}</span>
+              </div>
+              <div class="mt-4 flex justify-between items-end">
+                <div>
+                  <p class="text-xs text-slate-400">Balance</p>
+                  <p class="text-2xl font-extrabold text-emerald-400">${{ acc.balance | number:'1.2-2' }} {{ acc.currency }}</p>
+                </div>
+                <span class="text-xs text-slate-500">{{ acc.branchCode || 'NY-MAIN' }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Open New Account Widget -->
+        <div class="bg-slate-900 border border-slate-800 p-6 rounded-2xl">
+          <h3 class="text-lg font-bold text-white mb-2">Open New Account</h3>
+          <p class="text-xs text-slate-400 mb-4">Instant KYC verification and account generation</p>
+
+          <form (ngSubmit)="createAccount()" class="space-y-4">
+            <div>
+              <label class="block text-xs font-medium text-slate-400 mb-1">Account Type</label>
+              <select [(ngModel)]="newAccountForm.accountType" name="accountType" class="input-field w-full p-2.5 rounded-lg bg-slate-800 border border-slate-700 text-sm text-white">
+                <option value="SAVINGS">Savings Account (4.5% APY)</option>
+                <option value="CHECKING">Checking Account (Zero Fee)</option>
+                <option value="FIXED_DEPOSIT">Fixed Deposit (5.2% APY)</option>
+                <option value="LOAN">Loan Account</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-slate-400 mb-1">Currency</label>
+              <select [(ngModel)]="newAccountForm.currency" name="currency" class="input-field w-full p-2.5 rounded-lg bg-slate-800 border border-slate-700 text-sm text-white">
+                <option value="USD">USD ($)</option>
+                <option value="EUR">EUR (€)</option>
+                <option value="INR">INR (₹)</option>
+                <option value="GBP">GBP (£)</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-slate-400 mb-1">Initial Deposit ($)</label>
+              <input type="number" [(ngModel)]="newAccountForm.initialDeposit" name="initialDeposit" min="0" class="input-field w-full p-2.5 rounded-lg bg-slate-800 border border-slate-700 text-sm text-white" />
+            </div>
+
+            <button type="submit" [disabled]="loading" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold py-2.5 rounded-xl transition-all shadow-lg shadow-blue-600/30">
+              {{ loading ? 'Opening Account...' : '+ Open Account' }}
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: TRANSFER & PAY -->
+    <section *ngIf="currentTab === 'transfer'" class="grid grid-cols-1 md:grid-cols-2 gap-8">
+      <!-- Transfer Money Form -->
+      <div class="bg-slate-900 border border-slate-800 p-8 rounded-2xl shadow-xl">
+        <div class="flex items-center space-x-3 mb-6">
+          <span class="text-2xl">💸</span>
+          <div>
+            <h3 class="text-xl font-bold text-white">Instant Fund Transfer</h3>
+            <p class="text-xs text-slate-400">Transfer between Smart Bank accounts instantly with SAGA pattern</p>
+          </div>
+        </div>
+
+        <form (ngSubmit)="submitTransfer()" class="space-y-5">
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Source Account</label>
+            <select [(ngModel)]="transferForm.sourceAccount" name="sourceAccount" class="input-field w-full p-3 rounded-xl bg-slate-800 border border-slate-700 text-white">
+              <option *ngFor="let acc of accounts" [value]="acc.accountNumber">
+                {{ acc.accountNumber }} ({{ acc.accountType }} - ${{ acc.balance }})
+              </option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Target Account Number</label>
+            <input type="text" [(ngModel)]="transferForm.targetAccount" name="targetAccount" placeholder="e.g. 1084729104" class="input-field w-full p-3 rounded-xl bg-slate-800 border border-slate-700 text-white" required />
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Transfer Amount ($)</label>
+            <input type="number" [(ngModel)]="transferForm.amount" name="amount" min="1" step="0.01" class="input-field w-full p-3 rounded-xl bg-slate-800 border border-slate-700 text-white" required />
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Note / Description</label>
+            <input type="text" [(ngModel)]="transferForm.description" name="description" placeholder="Rent, dinner, invoice..." class="input-field w-full p-3 rounded-xl bg-slate-800 border border-slate-700 text-white" />
+          </div>
+
+          <button type="submit" [disabled]="loading" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-3.5 rounded-xl transition-all shadow-lg shadow-blue-600/30">
+            {{ loading ? 'Processing Transfer...' : '🚀 Send Transfer Now' }}
+          </button>
+        </form>
+      </div>
+
+      <!-- Quick Cash Deposit / ATM Withdrawal -->
+      <div class="bg-slate-900 border border-slate-800 p-8 rounded-2xl shadow-xl flex flex-col justify-between">
+        <div>
+          <div class="flex items-center space-x-3 mb-6">
+            <span class="text-2xl">🏧</span>
+            <div>
+              <h3 class="text-xl font-bold text-white">Quick Deposit & Top-up</h3>
+              <p class="text-xs text-slate-400">Credit funds immediately to test transaction pipelines</p>
+            </div>
+          </div>
+
+          <form (ngSubmit)="submitDeposit()" class="space-y-5">
+            <div>
+              <label class="block text-xs font-medium text-slate-400 mb-1">Deposit To Account</label>
+              <select [(ngModel)]="depositForm.accountNumber" name="depositAccount" class="input-field w-full p-3 rounded-xl bg-slate-800 border border-slate-700 text-white">
+                <option *ngFor="let acc of accounts" [value]="acc.accountNumber">
+                  {{ acc.accountNumber }} - Current: ${{ acc.balance }}
+                </option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-slate-400 mb-1">Deposit Amount ($)</label>
+              <input type="number" [(ngModel)]="depositForm.amount" name="depositAmount" min="1" class="input-field w-full p-3 rounded-xl bg-slate-800 border border-slate-700 text-white" required />
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-slate-400 mb-1">Source / Note</label>
+              <input type="text" [(ngModel)]="depositForm.description" name="depositDesc" class="input-field w-full p-3 rounded-xl bg-slate-800 border border-slate-700 text-white" />
+            </div>
+
+            <button type="submit" [disabled]="loading" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3.5 rounded-xl transition-all shadow-lg shadow-emerald-600/30">
+              {{ loading ? 'Depositing...' : '💵 Deposit Cash' }}
+            </button>
+          </form>
+        </div>
+
+        <div class="mt-6 p-4 rounded-xl bg-slate-800/60 border border-slate-700/60">
+          <p class="text-xs text-slate-300 font-semibold">⚡ Event-Driven Architecture Active</p>
+          <p class="text-xs text-slate-400 mt-1">Every deposit and transfer emits an event on Apache Kafka and creates an immutable audit record in MongoDB.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: TRANSACTIONS -->
+    <section *ngIf="currentTab === 'transactions'" class="bg-slate-900 border border-slate-800 p-6 rounded-2xl">
+      <div class="flex items-center justify-between mb-6">
+        <div>
+          <h3 class="text-xl font-bold text-white">Live Transaction Ledger</h3>
+          <p class="text-xs text-slate-400">Real-time ledger entries from MySQL transaction service</p>
+        </div>
+        <button (click)="loadTransactions()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-sm font-medium rounded-xl border border-slate-700 text-white transition-all">
+          🔄 Refresh Ledger
+        </button>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead>
+            <tr class="border-b border-slate-800 text-slate-400 text-xs uppercase tracking-wider">
+              <th class="py-3 px-4">Reference</th>
+              <th class="py-3 px-4">Type</th>
+              <th class="py-3 px-4">Source</th>
+              <th class="py-3 px-4">Target</th>
+              <th class="py-3 px-4">Amount</th>
+              <th class="py-3 px-4">Status</th>
+              <th class="py-3 px-4">Description</th>
+              <th class="py-3 px-4">Date & Time</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-800/60 font-mono">
+            <tr *ngFor="let tx of transactions" class="hover:bg-slate-800/40 transition-colors">
+              <td class="py-3.5 px-4 font-semibold text-blue-400">{{ tx.referenceNumber }}</td>
+              <td class="py-3.5 px-4">
+                <span class="badge" [class.badge-active]="tx.type === 'DEPOSIT'" [class.badge-pending]="tx.type === 'TRANSFER'">
+                  {{ tx.type }}
+                </span>
+              </td>
+              <td class="py-3.5 px-4 text-slate-300">{{ tx.sourceAccountNumber || 'EXTERNAL' }}</td>
+              <td class="py-3.5 px-4 text-slate-300">{{ tx.targetAccountNumber || 'EXTERNAL' }}</td>
+              <td class="py-3.5 px-4 font-bold" [class.text-emerald-400]="tx.type === 'DEPOSIT'" [class.text-slate-100]="tx.type !== 'DEPOSIT'">
+                {{ tx.type === 'DEPOSIT' ? '+' : '-' }}${{ tx.amount | number:'1.2-2' }}
+              </td>
+              <td class="py-3.5 px-4"><span class="badge badge-completed">{{ tx.status }}</span></td>
+              <td class="py-3.5 px-4 text-slate-400 font-sans text-xs">{{ tx.description }}</td>
+              <td class="py-3.5 px-4 text-slate-500 font-sans text-xs">{{ tx.createdAt | date:'short' }}</td>
+            </tr>
+            <tr *ngIf="transactions.length === 0">
+              <td colspan="8" class="text-center py-8 text-slate-500 font-sans">
+                No transactions yet. Complete a transfer or deposit to see live entries here!
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 4: SPRING AI ADVISOR CHAT -->
+    <section *ngIf="currentTab === 'ai'" class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <!-- Chat Interface -->
+      <div class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl flex flex-col h-[650px] shadow-2xl">
+        <!-- Chat Header -->
+        <div class="p-4 border-b border-slate-800 flex items-center justify-between bg-slate-900/80 rounded-t-2xl">
+          <div class="flex items-center space-x-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-purple-600 to-indigo-500 flex items-center justify-center text-xl">
+              🤖
+            </div>
+            <div>
+              <h3 class="font-bold text-white text-base">Spring AI Banking Assistant</h3>
+              <p class="text-xs text-emerald-400">● Online • RAG & Policy Aware</p>
+            </div>
+          </div>
+          <span class="text-xs bg-purple-950 text-purple-300 border border-purple-800 px-2.5 py-1 rounded-full font-mono">
+            Model: Spring AI
+          </span>
+        </div>
+
+        <!-- Chat Stream -->
+        <div class="flex-1 p-6 overflow-y-auto space-y-4">
+          <div *ngFor="let msg of chatMessages" [class.justify-end]="msg.sender === 'user'" class="flex">
+            <div [class.bg-blue-600]="msg.sender === 'user'"
+                 [class.text-white]="msg.sender === 'user'"
+                 [class.bg-slate-800]="msg.sender === 'ai'"
+                 [class.text-slate-200]="msg.sender === 'ai'"
+                 class="max-w-[75%] p-4 rounded-2xl shadow-md border"
+                 [class.border-blue-500]="msg.sender === 'user'"
+                 [class.border-slate-700]="msg.sender === 'ai'">
+              <p class="text-sm leading-relaxed">{{ msg.text }}</p>
+              <div class="flex items-center justify-between mt-2 pt-2 border-t border-slate-700/40 text-[10px] text-slate-400">
+                <span *ngIf="msg.intent" class="text-indigo-400 font-mono">Intent: {{ msg.intent }}</span>
+                <span class="ml-auto">{{ msg.time }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Chat Input Bar -->
+        <form (ngSubmit)="sendChat()" class="p-4 border-t border-slate-800 bg-slate-900/90 rounded-b-2xl flex space-x-3">
+          <input 
+            type="text" 
+            [(ngModel)]="chatInput" 
+            name="chatInput" 
+            placeholder="Ask AI: 'What is my balance?', 'How to transfer?', or 'Budgeting advice'..." 
+            class="flex-1 p-3 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm focus:outline-none focus:border-blue-500" 
+            required 
+          />
+          <button type="submit" class="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold px-6 py-3 rounded-xl transition-all shadow-lg shadow-indigo-600/30">
+            Send 🚀
+          </button>
+        </form>
+      </div>
+
+      <!-- AI Spending Analysis & Recommendations -->
+      <div class="space-y-6">
+        <div class="bg-slate-900 border border-slate-800 p-6 rounded-2xl">
+          <h3 class="text-lg font-bold text-white mb-1">Financial Health Score</h3>
+          <p class="text-xs text-slate-400 mb-4">Calculated from net cash flow and account velocity</p>
+
+          <div class="text-center p-6 bg-slate-800/60 rounded-xl border border-slate-700">
+            <span class="text-4xl font-extrabold text-emerald-400">
+              {{ spendingInsight?.financialHealthScore || '85/100' }}
+            </span>
+            <p class="text-xs text-slate-300 mt-2 font-semibold">Positive Cash Flow Standing</p>
+          </div>
+
+          <div class="mt-6 space-y-3">
+            <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider">AI Recommendations</h4>
+            <div *ngFor="let rec of spendingInsight?.recommendations" class="p-3 bg-slate-800/40 rounded-xl border border-slate-700/60 text-xs text-slate-300">
+              💡 {{ rec }}
+            </div>
+            <div *ngIf="!spendingInsight?.recommendations || spendingInsight?.recommendations?.length === 0" class="p-3 bg-slate-800/40 rounded-xl border border-slate-700/60 text-xs text-slate-300">
+              💡 Maintain at least 3 months of emergency buffer in a High-Yield Savings Account.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: ALERTS & AUDIT TRAIL -->
+    <section *ngIf="currentTab === 'notifications'" class="grid grid-cols-1 md:grid-cols-2 gap-8">
+      <!-- Notification Stream -->
+      <div class="bg-slate-900 border border-slate-800 p-6 rounded-2xl">
+        <h3 class="text-lg font-bold text-white mb-2">Customer Alerts & Notifications</h3>
+        <p class="text-xs text-slate-400 mb-4">Dispatched asynchronously from notification-service (MongoDB)</p>
+
+        <div class="space-y-3 max-h-[500px] overflow-y-auto">
+          <div *ngFor="let n of notifications" class="p-4 bg-slate-800/70 border border-slate-700 rounded-xl">
+            <div class="flex justify-between items-start">
+              <span class="text-sm font-bold text-white">{{ n.title }}</span>
+              <span class="badge badge-active">{{ n.channel }}</span>
+            </div>
+            <p class="text-xs text-slate-300 mt-1">{{ n.message }}</p>
+            <p class="text-[10px] text-slate-500 mt-2">{{ n.timestamp | date:'medium' }}</p>
+          </div>
+          <div *ngIf="notifications.length === 0" class="text-center py-8 text-slate-500 text-xs">
+            No notifications yet.
+          </div>
+        </div>
+      </div>
+
+      <!-- Immutable Audit Logs -->
+      <div class="bg-slate-900 border border-slate-800 p-6 rounded-2xl">
+        <h3 class="text-lg font-bold text-white mb-2">Compliance & Audit Trail</h3>
+        <p class="text-xs text-slate-400 mb-4">Immutable logs captured by audit-service across microservices</p>
+
+        <div class="space-y-3 max-h-[500px] overflow-y-auto font-mono">
+          <div *ngFor="let a of auditLogs" class="p-3.5 bg-slate-800/50 border border-slate-700 rounded-xl text-xs">
+            <div class="flex justify-between items-center text-blue-400">
+              <span class="font-bold">[{{ a.serviceName }}]</span>
+              <span class="text-emerald-400">{{ a.status }}</span>
+            </div>
+            <p class="text-slate-200 mt-1 font-sans text-xs">{{ a.action }} → {{ a.details }}</p>
+            <p class="text-[10px] text-slate-500 mt-1.5 font-sans">{{ a.timestamp | date:'medium' }}</p>
+          </div>
+          <div *ngIf="auditLogs.length === 0" class="text-center py-8 text-slate-500 text-xs font-sans">
+            Audit trail records will appear as actions occur.
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>

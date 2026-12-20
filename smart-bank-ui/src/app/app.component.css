@@ -1,0 +1,39 @@
+.nav-btn {
+  color: #94a3b8;
+  cursor: pointer;
+}
+
+.nav-btn:hover {
+  color: #f8fafc;
+  background-color: rgba(255, 255, 255, 0.05);
+}
+
+.active-tab {
+  background-color: #2563eb !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+}
+
+.ai-tab {
+  border: 1px solid rgba(168, 85, 247, 0.3);
+}
+
+.ai-tab.active-tab {
+  background: linear-gradient(135deg, #7c3aed, #4f46e5) !important;
+  border-color: #a855f7;
+}
+
+.input-field:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+}
+
+.metric-card {
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.metric-card:hover {
+  transform: translateY(-2px);
+  border-color: #475569;
+}
